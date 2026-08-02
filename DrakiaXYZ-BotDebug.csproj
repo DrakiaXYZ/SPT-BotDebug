@@ -5,7 +5,7 @@
     <RootNamespace>DrakiaXYZ.BotDebug</RootNamespace>
     <Nullable>disable</Nullable>
     <Authors>DrakiaXYZ</Authors>
-    <Copyright>Copyright © 2025 DrakiaXYZ</Copyright>
+    <Copyright>Copyright © 2026 DrakiaXYZ</Copyright>
     <AssemblyVersion>1.8.0</AssemblyVersion>
     <FileVersion>$(AssemblyVersion)</FileVersion>
     <Configurations>Debug;Release;Standalone;Package</Configurations>
