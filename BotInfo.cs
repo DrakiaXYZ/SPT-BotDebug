@@ -18,7 +18,7 @@ namespace DrakiaXYZ.BotDebug
         private static readonly string greenTextColor = "#40FF33";
         private static ManualLogSource Logger;
 
-        public static StringBuilder GetInfoText(ActorDataStruct actorDataStruct, Player localPlayer, BotInfoMode mode)
+        public static StringBuilder GetInfoText(DebugBotStruct debugBotStruct, Player localPlayer, BotInfoMode mode)
         {
             if (Logger == null)
             {
@@ -26,11 +26,11 @@ namespace DrakiaXYZ.BotDebug
             }
 
             Color botNameColor = Color.white;
-            var playerOwner = FieldHelper.PlayerOwnerField.GetValue(actorDataStruct);
+            var playerOwner = debugBotStruct.PlayerOwner;
             if (playerOwner != null)
             {
                 botNameColor = Color.green;
-                IAIData aiData = FieldHelper.Property<IAIData>(playerOwner, "AIData");
+                IAIData aiData = playerOwner.AIData;
                 foreach (var enemyInfo in aiData.BotOwner.EnemiesController.EnemyInfos.Values)
                 {
                     if (enemyInfo.ProfileId == localPlayer.ProfileId)
@@ -44,20 +44,20 @@ namespace DrakiaXYZ.BotDebug
             switch (mode)
             {
                 case BotInfoMode.Behaviour:
-                    return GetBehaviour(actorDataStruct, botNameColor, localPlayer);
+                    return GetBehaviour(debugBotStruct, botNameColor, localPlayer);
                 case BotInfoMode.BattleState:
-                    return GetBattleState(actorDataStruct, botNameColor);
+                    return GetBattleState(debugBotStruct, botNameColor);
                 case BotInfoMode.Health:
-                    return GetHealth(actorDataStruct, botNameColor);
+                    return GetHealth(debugBotStruct, botNameColor);
                 case BotInfoMode.Specials:
-                    return GetSpecial(actorDataStruct, botNameColor);
+                    return GetSpecial(debugBotStruct, botNameColor);
                 case BotInfoMode.Custom:
-                    return GetCustom(actorDataStruct, botNameColor);
+                    return GetCustom(debugBotStruct, botNameColor);
 #if !STANDALONE
                 case BotInfoMode.BigBrainLayer:
-                    return GetBigBrainLayer(actorDataStruct, botNameColor);
+                    return GetBigBrainLayer(debugBotStruct, botNameColor);
                 case BotInfoMode.BigBrainLogic:
-                    return GetBigBrainLogic(actorDataStruct, botNameColor);
+                    return GetBigBrainLogic(debugBotStruct, botNameColor);
 #endif
                 default:
                     return null;
@@ -74,19 +74,19 @@ namespace DrakiaXYZ.BotDebug
             return val ? "(Broken)" : "";
         }
 
-        private static StringBuilder GetCustom(ActorDataStruct actorDataStruct, Color botNameColor)
+        private static StringBuilder GetCustom(DebugBotStruct debugBotStruct, Color botNameColor)
         {
-            var botData = FieldHelper.BotDataField.GetValue(actorDataStruct);
-            string name = FieldHelper.Field<string>(botData, "Name");
-            string strategyName = FieldHelper.Field<string>(botData, "StrategyName");
-            string layerName = FieldHelper.Field<string>(botData, "LayerName");
-            string customData = FieldHelper.Field<string>(botData, "CustomData");
+            var botData = debugBotStruct.BotData;
+            string name = botData.Name;
+            string strategyName = botData.StrategyName;
+            string layerName = botData.LayerName;
+            string customData = botData.CustomData;
 
-            var playerOwner = FieldHelper.PlayerOwnerField.GetValue(actorDataStruct);
+            var playerOwner = debugBotStruct.PlayerOwner;
             string nickname = "";
             if (playerOwner != null)
             {
-                nickname = FieldHelper.Property<string>(playerOwner, "Nickname");
+                nickname = playerOwner.Nickname;
             }
 
             stringBuilder.Clear();
@@ -104,29 +104,29 @@ namespace DrakiaXYZ.BotDebug
             return stringBuilder;
         }
 
-        private static StringBuilder GetSpecial(ActorDataStruct actorDataStruct, Color botNameColor)
+        private static StringBuilder GetSpecial(DebugBotStruct debugBotStruct, Color botNameColor)
         {
-            var botData = FieldHelper.BotDataField.GetValue(actorDataStruct);
-            string name = FieldHelper.Field<string>(botData, "Name");
-            string strategyName = FieldHelper.Field<string>(botData, "StrategyName");
-            bool isInSpawnWeapon = FieldHelper.Field<bool>(botData, "IsInSpawnWeapon");
-            bool haveAxeEnemy = FieldHelper.Field<bool>(botData, "HaveAxeEnemy");
-            int botRole = FieldHelper.Field<int>(botData, "BotRole");
-            EPlayerState playerState = FieldHelper.Field<EPlayerState>(botData, "PlayerState");
+            var botData = debugBotStruct.BotData;
+            string name = botData.Name;
+            string strategyName = botData.StrategyName;
+            bool isInSpawnWeapon = botData.IsInSpawnWeapon;
+            bool haveAxeEnemy = botData.HaveAxeEnemy;
+            int botRole = botData.BotRole;
+            EPlayerState playerState = botData.PlayerState;
 
             stringBuilder.Clear();
             AppendLabeledValue(stringBuilder, "Bot (Brain)", $"{name} ({strategyName})", Color.white, botNameColor, false);
 
-            for (int i = 0; i < actorDataStruct.ProfileId.Length; i += 12)
+            for (int i = 0; i < debugBotStruct.ProfileId.Length; i += 12)
             {
-                int chunkSize = Math.Min(12, actorDataStruct.ProfileId.Length - i);
+                int chunkSize = Math.Min(12, debugBotStruct.ProfileId.Length - i);
                 if (i == 0)
                 {
-                    AppendLabeledValue(stringBuilder, "Id", actorDataStruct.ProfileId.Substring(0, chunkSize), Color.white, Color.white, true);
+                    AppendLabeledValue(stringBuilder, "Id", debugBotStruct.ProfileId.Substring(0, chunkSize), Color.white, Color.white, true);
                 }
                 else
                 {
-                    AppendLabeledValue(stringBuilder, "", actorDataStruct.ProfileId.Substring(i, chunkSize), Color.white, Color.white, false);
+                    AppendLabeledValue(stringBuilder, "", debugBotStruct.ProfileId.Substring(i, chunkSize), Color.white, Color.white, false);
                 }
             }
 
@@ -135,26 +135,26 @@ namespace DrakiaXYZ.BotDebug
             AppendLabeledValue(stringBuilder, "Role", $"{botRole}", Color.white, Color.white, true);
             AppendLabeledValue(stringBuilder, "State", $"{playerState}", Color.white, Color.white, true);
             string data = "no data";
-            var playerOwner = FieldHelper.PlayerOwnerField.GetValue(actorDataStruct);
+            var playerOwner = debugBotStruct.PlayerOwner;
             if (playerOwner != null)
             {
-                data = FieldHelper.Property<EPlayerState>(playerOwner, "CurrentStataName").ToString();
+                data = playerOwner.CurrentStataName.ToString();
             }
 
             AppendLabeledValue(stringBuilder, "StateLc", data, Color.white, Color.white, true);
             return stringBuilder;
         }
 
-        private static StringBuilder GetBehaviour(ActorDataStruct actorDataStruct, Color botNameColor, Player localPlayer)
+        private static StringBuilder GetBehaviour(DebugBotStruct debugBotStruct, Color botNameColor, Player localPlayer)
         {
-            var botData = FieldHelper.BotDataField.GetValue(actorDataStruct);
-            string name = FieldHelper.Field<string>(botData, "Name");
-            string strategyName = FieldHelper.Field<string>(botData, "StrategyName");
-            string layerName = FieldHelper.Field<string>(botData, "LayerName");
-            string nodeName = FieldHelper.Field<string>(botData, "NodeName");
-            string reason = FieldHelper.Field<string>(botData, "Reason");
-            string prevNodeName = FieldHelper.Field<string>(botData, "PrevNodeName");
-            string prevNodeExitReason = FieldHelper.Field<string>(botData, "PrevNodeExitReason");
+            var botData = debugBotStruct.BotData;
+            string name = botData.Name;
+            string strategyName = botData.StrategyName;
+            string layerName = botData.LayerName;
+            string nodeName = botData.NodeName;
+            string reason = botData.Reason;
+            string prevNodeName = botData.PrevNodeName;
+            string prevNodeExitReason = botData.PrevNodeExitReason;
 
             stringBuilder.Clear();
             AppendLabeledValue(stringBuilder, "Bot (Brain)", $"{name} ({strategyName})", Color.white, botNameColor, false);
@@ -167,10 +167,10 @@ namespace DrakiaXYZ.BotDebug
                 AppendLabeledValue(stringBuilder, "ExitBy", prevNodeExitReason, greyTextColor, greyTextColor, true);
             }
 
-            var playerOwner = FieldHelper.PlayerOwnerField.GetValue(actorDataStruct);
+            var playerOwner = debugBotStruct.PlayerOwner;
             if (playerOwner != null)
             {
-                IPlayer iPlayer = FieldHelper.Property<IPlayer>(playerOwner, "iPlayer");
+                IPlayer iPlayer = playerOwner.iPlayer;
                 int dist = Mathf.RoundToInt((iPlayer.Position - localPlayer.Transform.position).magnitude);
                 AppendLabeledValue(stringBuilder, "Dist", $"{dist}", Color.white, Color.white, true);
             }
@@ -178,26 +178,25 @@ namespace DrakiaXYZ.BotDebug
             return stringBuilder;
         }
 
-        private static StringBuilder GetBattleState(ActorDataStruct actorDataStruct, Color botNameColor)
+        private static StringBuilder GetBattleState(DebugBotStruct debugBotStruct, Color botNameColor)
         {
-            var botData = FieldHelper.BotDataField.GetValue(actorDataStruct);
-            string name = FieldHelper.Field<string>(botData, "Name");
-            string strategyName = FieldHelper.Field<string>(botData, "StrategyName");
-            int ammo = FieldHelper.Field<int>(botData, "Ammo");
-            int hitsOnMe = FieldHelper.Field<int>(botData, "HitsOnMe");
-            int shootsOnMe = FieldHelper.Field<int>(botData, "ShootsOnMe");
-            bool reloading = FieldHelper.Field<bool>(botData, "Reloading");
-            int coverIndex = FieldHelper.Field<int>(botData, "CoverIndex");
+            var botData = debugBotStruct.BotData;
+            string name = botData.Name;
+            string strategyName = botData.StrategyName;
+            int ammo = botData.Ammo;
+            int hitsOnMe = botData.HitsOnMe;
+            int shootsOnMe = botData.ShootsOnMe;
+            bool reloading = botData.Reloading;
+            int coverIndex = botData.CoverIndex;
 
-            var playerOwner = FieldHelper.PlayerOwnerField.GetValue(actorDataStruct);
-
+            var playerOwner = debugBotStruct.PlayerOwner;
             stringBuilder.Clear();
             AppendLabeledValue(stringBuilder, "Bot (Brain)", $"{name} ({strategyName})", Color.white, botNameColor, false);
             try
             {
                 if (playerOwner != null)
                 {
-                    IAIData aiData = FieldHelper.Property<IAIData>(playerOwner, "AIData");
+                    IAIData aiData = playerOwner.AIData;
                     BotOwner botOwner = aiData.BotOwner;
                     Player.FirearmController firearmController = botOwner.GetPlayer.HandsController as Player.FirearmController;
                     if (firearmController != null)
@@ -229,7 +228,7 @@ namespace DrakiaXYZ.BotDebug
 
             if (playerOwner != null)
             {
-                IAIData aiData = FieldHelper.Property<IAIData>(playerOwner, "AIData");
+                IAIData aiData = playerOwner.AIData;
                 var goalEnemy = aiData.BotOwner.Memory.GoalEnemy;
                 if (goalEnemy?.Person?.IsAI == true)
                 {
@@ -247,32 +246,32 @@ namespace DrakiaXYZ.BotDebug
             return stringBuilder;
         }
 
-        private static StringBuilder GetHealth(ActorDataStruct actorDataStruct, Color botNameColor)
+        private static StringBuilder GetHealth(DebugBotStruct debugBotStruct, Color botNameColor)
         {
-            var botData = FieldHelper.BotDataField.GetValue(actorDataStruct);
-            string name = FieldHelper.Field<string>(botData, "Name");
-            string strategyName = FieldHelper.Field<string>(botData, "StrategyName");
+            var botData = debugBotStruct.BotData;
+            string name = botData.Name;
+            string strategyName = botData.StrategyName;
 
-            var healthData = FieldHelper.HealthDataField.GetValue(actorDataStruct);
-            int healthHead = FieldHelper.Field<int>(healthData, "HealthHead");
-            bool healthHeadBL = FieldHelper.Field<bool>(healthData, "HealthHeadBL");
-            bool healthHeadBroken = FieldHelper.Field<bool>(healthData, "HealthHeadBroken");
-            int healthBody = FieldHelper.Field<int>(healthData, "HealthBody");
-            bool healthBodyBL = FieldHelper.Field<bool>(healthData, "HealthBodyBL");
-            int healthStomach = FieldHelper.Field<int>(healthData, "HealthStomach");
-            bool healthStomachBL = FieldHelper.Field<bool>(healthData, "HealthStomachBL");
-            int healthLeftArm = FieldHelper.Field<int>(healthData, "HealthLeftArm");
-            bool healthLeftArmBL = FieldHelper.Field<bool>(healthData, "HealthLeftArmBL");
-            bool healthLeftArmBroken = FieldHelper.Field<bool>(healthData, "HealthLeftArmBroken");
-            int healthRightArm = FieldHelper.Field<int>(healthData, "HealthRightArm");
-            bool healthRightArmBL = FieldHelper.Field<bool>(healthData, "HealthRightArmBL");
-            bool healthRightArmBroken = FieldHelper.Field<bool>(healthData, "HealthRightArmBroken");
-            int healthLeftLeg = FieldHelper.Field<int>(healthData, "HealthLeftLeg");
-            bool healthLeftLegBL = FieldHelper.Field<bool>(healthData, "HealthLeftLegBL");
-            bool healthLeftLegBroken = FieldHelper.Field<bool>(healthData, "HealthLeftLegBroken");
-            int healthRightLeg = FieldHelper.Field<int>(healthData, "HealthRightLeg");
-            bool healthRightLegBL = FieldHelper.Field<bool>(healthData, "HealthRightLegBL");
-            bool healthRightLegBroken = FieldHelper.Field<bool>(healthData, "HealthRightLegBroken");
+            var healthData = debugBotStruct.HeathsData;
+            int healthHead = healthData.HealthHead;
+            bool healthHeadBL = healthData.HealthHeadBL;
+            bool healthHeadBroken = healthData.HealthHeadBroken;
+            int healthBody = healthData.HealthBody;
+            bool healthBodyBL = healthData.HealthBodyBL;
+            int healthStomach = healthData.HealthStomach;
+            bool healthStomachBL = healthData.HealthStomachBL;
+            int healthLeftArm = healthData.HealthLeftArm;
+            bool healthLeftArmBL = healthData.HealthLeftArmBL;
+            bool healthLeftArmBroken = healthData.HealthLeftArmBroken;
+            int healthRightArm = healthData.HealthRightArm;
+            bool healthRightArmBL = healthData.HealthRightArmBL;
+            bool healthRightArmBroken = healthData.HealthRightArmBroken;
+            int healthLeftLeg = healthData.HealthLeftLeg;
+            bool healthLeftLegBL = healthData.HealthLeftLegBL;
+            bool healthLeftLegBroken = healthData.HealthLeftLegBroken;
+            int healthRightLeg = healthData.HealthRightLeg;
+            bool healthRightLegBL = healthData.HealthRightLegBL;
+            bool healthRightLegBroken = healthData.HealthRightLegBroken;
 
             stringBuilder.Clear();
             AppendLabeledValue(stringBuilder, "Bot (Brain)", $"{name} ({strategyName})", Color.white, botNameColor, false);
@@ -318,14 +317,14 @@ namespace DrakiaXYZ.BotDebug
         }
 
 #if !STANDALONE
-        private static StringBuilder GetBigBrainLayer(ActorDataStruct actorDataStruct, Color botNameColor)
+        private static StringBuilder GetBigBrainLayer(DebugBotStruct debugBotStruct, Color botNameColor)
         {
-            var botData = actorDataStruct.BotData;
+            var botData = debugBotStruct.BotData;
 
             stringBuilder.Clear();
             AppendLabeledValue(stringBuilder, "Bot (Brain)", $"{botData.Name} ({botData.StrategyName})", Color.white, botNameColor, false);
 
-            object activeLayer = BrainManager.GetActiveLayer(actorDataStruct.PlayerOwner.AIData.BotOwner);
+            object activeLayer = BrainManager.GetActiveLayer(debugBotStruct.PlayerOwner.AIData.BotOwner);
             if (activeLayer != null)
             {
                 AppendLabeledValue(stringBuilder, "Class", $"{activeLayer.GetType().Name}", Color.white, Color.white, true);
@@ -336,17 +335,17 @@ namespace DrakiaXYZ.BotDebug
             return stringBuilder;
         }
 
-        private static StringBuilder GetBigBrainLogic(ActorDataStruct actorDataStruct, Color botNameColor)
+        private static StringBuilder GetBigBrainLogic(DebugBotStruct debugBotStruct, Color botNameColor)
         {
-            var botData = actorDataStruct.BotData;
+            var botData = debugBotStruct.BotData;
 
             stringBuilder.Clear();
             AppendLabeledValue(stringBuilder, "Bot (Brain)", $"{botData.Name} ({botData.StrategyName})", Color.white, botNameColor, false);
 
-            object activeLayer = BrainManager.GetActiveLayer(actorDataStruct.PlayerOwner.AIData.BotOwner);
+            object activeLayer = BrainManager.GetActiveLayer(debugBotStruct.PlayerOwner.AIData.BotOwner);
             AddActiveLayer(stringBuilder, activeLayer);
 
-            object activeLogic = BrainManager.GetActiveLogic(actorDataStruct.PlayerOwner.AIData.BotOwner);
+            object activeLogic = BrainManager.GetActiveLogic(debugBotStruct.PlayerOwner.AIData.BotOwner);
             if (activeLogic != null)
             {
                 AppendLabeledValue(stringBuilder, "Logic", $"{activeLogic.GetType().Name}", Color.white, Color.white, true);
@@ -367,7 +366,7 @@ namespace DrakiaXYZ.BotDebug
                 {
                     AppendLabeledValue(stringBuilder, "CLayer", $"{customLayer.GetName()}", Color.white, Color.white, true);
                 }
-                else if (activeLayer is BaseLogicLayerAbstractClass logicLayer)
+                else if (activeLayer is BaseLogicLayerSimple logicLayer)
                 {
                     AppendLabeledValue(stringBuilder, "Layer", $"{logicLayer.Name()}", Color.grey, Color.grey, true);
                 }

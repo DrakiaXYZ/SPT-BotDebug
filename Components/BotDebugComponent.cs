@@ -1,10 +1,11 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-using BepInEx.Logging;
+﻿using BepInEx.Logging;
 using Comfort.Common;
 using DrakiaXYZ.BotDebug.Helpers;
 using EFT;
+using EFT.CameraControl;
+using System;
+using System.Collections.Generic;
+using System.Text;
 using UnityEngine;
 
 namespace DrakiaXYZ.BotDebug.Components
@@ -46,9 +47,9 @@ namespace DrakiaXYZ.BotDebug.Components
             Logger.LogInfo("BotDebugComponent enabled");
 
             // If DLSS or FSR are enabled, set a screen scale value
-            if (CameraClass.Instance.SSAA.isActiveAndEnabled)
+            if (CameraManager.Instance.SSAA.isActiveAndEnabled)
             {
-                screenScale = (float)CameraClass.Instance.SSAA.GetOutputWidth() / (float)CameraClass.Instance.SSAA.GetInputWidth();
+                screenScale = (float)CameraManager.Instance.SSAA.GetOutputWidth() / (float)CameraManager.Instance.SSAA.GetInputWidth();
                 Logger.LogDebug($"DLSS or FSR is enabled, scale screen offsets by {screenScale}");
             }
 
@@ -146,10 +147,10 @@ namespace DrakiaXYZ.BotDebug.Components
 
             foreach (var bot in botMap)
             {
-                var botData = bot.Value.Data;
-                if (!botData.InitedBotData) continue;
-                var playerOwner = FieldHelper.PlayerOwnerField.GetValue(botData);
-                IAIData aiData = FieldHelper.Property<IAIData>(playerOwner, "AIData");
+                var debugBotStruct = bot.Value.Data;
+                if (!debugBotStruct.InitedBotData) continue;
+                var playerOwner = debugBotStruct.PlayerOwner;
+                IAIData aiData = playerOwner.AIData;
 
                 if (aiData?.BotOwner == null)
                 {
@@ -175,14 +176,14 @@ namespace DrakiaXYZ.BotDebug.Components
                 }
 
                 // Only draw the bot data if it's visible on screen
-                IPlayer iPlayer = FieldHelper.Property<IPlayer>(playerOwner, "iPlayer");
+                IPlayer iPlayer = playerOwner.iPlayer;
                 Vector3 aboveBotHeadPos = iPlayer.Position + (Vector3.up * 1.5f);
                 Vector3 screenPos = Camera.main.WorldToScreenPoint(aboveBotHeadPos);
                 if (screenPos.z > 0)
                 {
                     if (updateGuiPending)
                     {
-                        StringBuilder botInfoStringBuilder = BotInfo.GetInfoText(botData, localPlayer, Settings.ActiveMode.Value);
+                        StringBuilder botInfoStringBuilder = BotInfo.GetInfoText(debugBotStruct, localPlayer, Settings.ActiveMode.Value);
                         if (botInfoStringBuilder != null)
                         {
                             bot.Value.GuiContent.text = botInfoStringBuilder.ToString().TrimEnd(Environment.NewLine.ToCharArray());
@@ -249,14 +250,14 @@ namespace DrakiaXYZ.BotDebug.Components
 
         internal class BotData
         {
-            public void SetData(ActorDataStruct botData)
+            public void SetData(DebugBotStruct botData)
             {
                 LastUpdate = Time.time;
                 Data = botData;
             }
 
             public float LastUpdate;
-            public ActorDataStruct Data;
+            public DebugBotStruct Data;
             public GUIContent GuiContent;
             public Rect GuiRect;
         }
