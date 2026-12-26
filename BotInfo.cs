@@ -1,5 +1,4 @@
-﻿using BepInEx.Logging;
-using EFT;
+﻿using EFT;
 using System;
 using System.Text;
 using UnityEngine;
@@ -16,15 +15,9 @@ namespace DrakiaXYZ.BotDebug
         private static readonly StringBuilder stringBuilder = new StringBuilder();
         private static readonly string greyTextColor = "#CCCCCC";
         private static readonly string greenTextColor = "#40FF33";
-        private static ManualLogSource Logger;
 
         public static StringBuilder GetInfoText(DebugBotStruct debugBotStruct, Player localPlayer, BotInfoMode mode)
         {
-            if (Logger == null)
-            {
-                Logger = BepInEx.Logging.Logger.CreateLogSource(sourceName: typeof(BotInfo).Name);
-            }
-
             Color botNameColor = Color.white;
             var playerOwner = debugBotStruct.PlayerOwner;
             if (playerOwner != null)
@@ -117,16 +110,17 @@ namespace DrakiaXYZ.BotDebug
             stringBuilder.Clear();
             AppendLabeledValue(stringBuilder, "Bot (Brain)", $"{name} ({strategyName})", Color.white, botNameColor, false);
 
-            for (int i = 0; i < debugBotStruct.ProfileId.Length; i += 12)
+            string profileId = debugBotStruct.PlayerOwner?.iPlayer?.ProfileId ?? "";
+            for (int i = 0; i < profileId.Length; i += 12)
             {
-                int chunkSize = Math.Min(12, debugBotStruct.ProfileId.Length - i);
+                int chunkSize = Math.Min(12, profileId.Length - i);
                 if (i == 0)
                 {
-                    AppendLabeledValue(stringBuilder, "Id", debugBotStruct.ProfileId.Substring(0, chunkSize), Color.white, Color.white, true);
+                    AppendLabeledValue(stringBuilder, "Id", profileId.Substring(0, chunkSize), Color.white, Color.white, true);
                 }
                 else
                 {
-                    AppendLabeledValue(stringBuilder, "", debugBotStruct.ProfileId.Substring(i, chunkSize), Color.white, Color.white, false);
+                    AppendLabeledValue(stringBuilder, "", profileId.Substring(i, chunkSize), Color.white, Color.white, false);
                 }
             }
 
@@ -198,7 +192,7 @@ namespace DrakiaXYZ.BotDebug
                 {
                     IAIData aiData = playerOwner.AIData;
                     BotOwner botOwner = aiData.BotOwner;
-                    Player.FirearmController firearmController = botOwner.GetPlayer.HandsController as Player.FirearmController;
+                    Player.FirearmController firearmController = botOwner.GetPlayer.HandsController?.TryCast<Player.FirearmController>();
                     if (firearmController != null)
                     {
                         int chamberAmmoCount = firearmController.Item.ChamberAmmoCount;
@@ -223,7 +217,7 @@ namespace DrakiaXYZ.BotDebug
             catch (Exception ex)
             {
                 AppendLabeledValue(stringBuilder, "Error", "Debug panel firearms error", Color.red, Color.red, true);
-                Logger.LogError(ex);
+                BotDebugPlugin.LogSource.LogError(ex);
             }
 
             if (playerOwner != null)
@@ -327,7 +321,7 @@ namespace DrakiaXYZ.BotDebug
             object activeLayer = BrainManager.GetActiveLayer(debugBotStruct.PlayerOwner.AIData.BotOwner);
             if (activeLayer != null)
             {
-                AppendLabeledValue(stringBuilder, "Class", $"{activeLayer.GetType().Name}", Color.white, Color.white, true);
+                AppendLabeledValue(stringBuilder, "Class", $"{GetTypeName(activeLayer)}", Color.white, Color.white, true);
                 AddActiveLayer(stringBuilder, activeLayer);
                 (activeLayer as CustomLayer)?.BuildDebugText(stringBuilder);
             }
@@ -348,7 +342,7 @@ namespace DrakiaXYZ.BotDebug
             object activeLogic = BrainManager.GetActiveLogic(debugBotStruct.PlayerOwner.AIData.BotOwner);
             if (activeLogic != null)
             {
-                AppendLabeledValue(stringBuilder, "Logic", $"{activeLogic.GetType().Name}", Color.white, Color.white, true);
+                AppendLabeledValue(stringBuilder, "Logic", $"{GetTypeName(activeLogic)}", Color.white, Color.white, true);
                 if (activeLogic is CustomLogic customLogic)
                 {
                     customLogic?.BuildDebugText(stringBuilder);
@@ -366,11 +360,17 @@ namespace DrakiaXYZ.BotDebug
                 {
                     AppendLabeledValue(stringBuilder, "CLayer", $"{customLayer.GetName()}", Color.white, Color.white, true);
                 }
-                else if (activeLayer is BaseLogicLayerSimple logicLayer)
+                else if (activeLayer is AICoreLayer<BotLogicDecision> logicLayer)
                 {
                     AppendLabeledValue(stringBuilder, "Layer", $"{logicLayer.Name()}", Color.grey, Color.grey, true);
                 }
             }
+        }
+
+        // BigBrain returns game objects typed as their base class, so the real class name has to come from IL2CPP
+        private static string GetTypeName(object obj)
+        {
+            return obj is Il2CppSystem.Object gameObj ? gameObj.GetIl2CppType().Name : obj.GetType().Name;
         }
 #endif
 

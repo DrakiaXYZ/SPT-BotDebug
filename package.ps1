@@ -5,7 +5,7 @@ param (
 
 # Configuration
 $packageDir = '.\Package'
-$artifactDir = '.\bin\Package\netstandard2.1'
+$artifactDir = '.\bin\Package\net10.0'
 
 # Make sure our CWD is where the script lives
 Set-Location $PSScriptRoot
@@ -13,9 +13,10 @@ Set-Location $PSScriptRoot
 Write-Host ('Packaging {0} v{1}' -f $modName, $modVersion)
 
 # Create the package structure
-$bepInExDir = '{0}\BepInEx' -f $packageDir
-$pluginsDir = '{0}\plugins' -f $bepInExDir
+$bepInExDir = '.\bin\Package\staging\BepInEx'
+$pluginsDir = '{0}\plugins\{1}' -f $bepInExDir, $modName
 $null = mkdir $pluginsDir -ea 0
+$null = mkdir $packageDir -ea 0
 
 # Copy required files to the package structure
 $artifactPath = ('{0}\{1}.dll' -f $artifactDir, $modName)

@@ -4,6 +4,7 @@ using DrakiaXYZ.BotDebug.Components;
 using System;
 using UnityEngine;
 using static DrakiaXYZ.BotDebug.BotInfo;
+using KeyboardShortcut = BepInEx.Unity.IL2CPP.Configuration.KeyboardShortcut;
 
 namespace DrakiaXYZ.BotDebug.Helpers
 {
